@@ -40,6 +40,10 @@ jobs:
       - run: npm test
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
+      - name: Verify reflection-safe demo release configuration
+        run: |
+          grep -qx 'android.enableMinifyInReleaseBuilds=false' android/gradle.properties
+          grep -qx 'android.enableShrinkResourcesInReleaseBuilds=false' android/gradle.properties
       - name: Configure unique demo signing certificate
         run: |
           DEMO_STORE_PASSWORD=$(openssl rand -hex 24)
