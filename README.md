@@ -18,7 +18,7 @@
 | 백엔드 | Java 25, Spring Boot 4.0.1, Spring Security, JPA/Hibernate Spatial |
 | 데이터 | PostgreSQL 17 + PostGIS 3.7, Flyway V1~V11, Redis 7.4 / Redisson |
 | 앱 | Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6 |
-| 지도 | 네이티브 Google Maps / Apple Maps, 웹 Leaflet / OpenStreetMap, Photon 주소 검색 |
+| 지도 | Google Maps / Apple Maps, 지도 키 없는 Android·웹의 Leaflet / OpenStreetMap, Photon 주소 검색 |
 | 검증 | JUnit, Testcontainers, Node.js 테스트, TypeScript 검사, GitHub Actions |
 
 ## 빠르게 체험하기

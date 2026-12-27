@@ -5,6 +5,7 @@
   "type": "module",
   "main": "index.ts",
   "scripts": {
+    "postinstall": "node scripts/prepare-native-map.mjs",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -30,7 +31,8 @@
     "react-native-maps": "1.29.11",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-sse": "^1.2.1",
-    "react-native-web": "^0.21.0"
+    "react-native-web": "^0.21.0",
+    "react-native-webview": "14.0.1"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.23",

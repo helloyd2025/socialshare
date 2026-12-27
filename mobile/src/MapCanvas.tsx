@@ -4,6 +4,7 @@ import MapView, { Marker, Polygon } from "react-native-maps";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { Button, colors, s } from "./ui";
 import type { MapCanvasProps } from "./locationModel";
+import OpenStreetMapCanvas from "./OpenStreetMapCanvas";
 
 export default function MapCanvas({
   center,
@@ -39,14 +40,14 @@ export default function MapCanvas({
   }, []);
   if (!canRender)
     return (
-      <View
-        style={{ padding: 20, backgroundColor: colors.pale, borderRadius: 12 }}
-      >
-        <Text style={s.body}>
-          이 Android 빌드에는 지도 설정이 필요합니다. 현재 위치 버튼을
-          이용하거나 지도 키가 설정된 앱으로 실행해 주세요.
-        </Text>
-      </View>
+      <OpenStreetMapCanvas
+        center={center}
+        selected={selected}
+        disabled={disabled}
+        readOnly={readOnly}
+        area={area}
+        onSelect={onSelect}
+      />
     );
   return (
     <View style={{ gap: 10 }}>

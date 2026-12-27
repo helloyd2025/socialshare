@@ -279,7 +279,7 @@ export function LocationSelector({
           <Text style={s.muted}>
             {Platform.OS === "web"
               ? "지도: OpenStreetMap · 지도를 볼 때 지도 영역 정보가 지도 제공자에게 전달됩니다."
-              : "지도: Android Google Maps / iOS Apple Maps"}
+              : "지도: Android OpenStreetMap/Google Maps · iOS Apple Maps"}
           </Text>
         </View>
       )}
