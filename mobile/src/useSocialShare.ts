@@ -15,6 +15,8 @@ import type {
 } from "./types";
 import { normalizeHandoff } from "./handoff";
 
+export const DEMO_ONLY = process.env.EXPO_PUBLIC_DEMO_ONLY === "1";
+
 export function useSocialShare() {
   const [mode, setMode] = useState<"demo" | "live">("demo");
   const [base, setBase] = useState(
@@ -63,7 +65,7 @@ export function useSocialShare() {
   };
   useEffect(() => {
     // Web tokens stay in memory. Native storage is bound to the API origin.
-    if (Platform.OS === "web") {
+    if (DEMO_ONLY || Platform.OS === "web") {
       setReady(true);
       return;
     }
@@ -86,6 +88,8 @@ export function useSocialShare() {
       .finally(() => setReady(true));
   }, []);
   async function accept(accessToken?: string) {
+    if (DEMO_ONLY)
+      throw new Error("이 앱은 서버 연결이 필요 없는 데모판입니다.");
     if (!accessToken)
       throw new Error("서버가 로그인 토큰을 반환하지 않았습니다.");
     const claims = jwtDecode<{ id: number }>(accessToken);
@@ -112,6 +116,8 @@ export function useSocialShare() {
       await SecureStore.deleteItemAsync("socialshare.session");
   }
   async function switchMode(next: "demo" | "live", url?: string) {
+    if (DEMO_ONLY && next !== "demo")
+      throw new Error("이 앱은 서버 연결이 필요 없는 데모판입니다.");
     if (url !== undefined) {
       const parsed = new URL(url);
       if (

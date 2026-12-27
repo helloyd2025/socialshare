@@ -2,8 +2,18 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: config.name ?? "SocialShare",
+  name:
+    process.env.EXPO_PUBLIC_DEMO_ONLY === "1"
+      ? "SocialShare Demo"
+      : (config.name ?? "SocialShare"),
   slug: config.slug ?? "socialshare",
+  android: {
+    ...config.android,
+    package:
+      process.env.EXPO_PUBLIC_DEMO_ONLY === "1"
+        ? "com.social.bookshare.demo"
+        : (config.android?.package ?? "com.social.bookshare"),
+  },
   plugins: [
     ...(config.plugins ?? []),
     [

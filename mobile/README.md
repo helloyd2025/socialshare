@@ -4,6 +4,18 @@
 
 ## 실행
 
+### Android 설치형 데모 APK
+
+[Android 데모 빌드](https://github.com/helloyd2025/socialshare/actions/workflows/android-demo.yml)의 성공한 실행에서 **SocialShare-Demo-Android** 아티팩트를 다운로드하고 압축을 풉니다. `SocialShare-Demo-Android.apk`를 스마트폰으로 옮겨 열고, 해당 파일을 여는 앱의 설치 권한을 허용해 설치합니다. 아티팩트 다운로드에는 GitHub 로그인이 필요할 수 있습니다.
+
+앱 이름은 **SocialShare Demo**, 패키지는 `com.social.bookshare.demo`입니다. JavaScript와 예제 데이터를 APK에 포함하므로 PC·Expo Go·백엔드 없이 실행합니다. 데모 데이터는 앱 프로세스를 새로 시작하면 초기화되며 **내 정보 → 데모 다시 시작**으로도 초기화할 수 있습니다. 서버 연결 및 계정 로그인은 이 빌드에서 제공하지 않습니다.
+
+현재 빌드는 Android ARM64 기기용입니다. 지도 키가 없는 데모에서는 Android 지도 선택 대신 설정 안내를 표시합니다. 기존 예제 위치·현재 위치 기능은 사용할 수 있으며, 외부 주소 검색·도서 표지 등 네트워크 기능에는 인터넷이 필요합니다. 완전한 오프라인 지도 앱은 아닙니다.
+
+Actions가 릴리스 APK를 빌드하고 서명·패키지·번들 포함 여부를 검사합니다. 서명 키는 실행마다 새로 만들고 보관하지 않으므로, 다음 빌드로 교체할 때 기존 데모를 제거한 뒤 설치해야 합니다. APK와 함께 제공하는 `SHA256SUMS.txt`로 파일 해시를 확인할 수 있습니다. 실제 Android 기기의 설치·실행 검증은 별도입니다.
+
+### Expo 개발 서버
+
 ```powershell
 cd C:\Users\hslee\Desktop\socialshare\mobile
 npm ci

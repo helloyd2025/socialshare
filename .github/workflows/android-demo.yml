@@ -1,0 +1,98 @@
+name: Build Android demo APK
+
+on:
+  push:
+    paths: ['mobile/**', '.github/workflows/android-demo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_DEMO_ONLY: '1'
+      CI: '1'
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Configure unique demo signing certificate
+        run: |
+          DEMO_STORE_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$DEMO_STORE_PASSWORD"
+          echo "DEMO_STORE_PASSWORD=$DEMO_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "DEMO_STORE_FILE=$RUNNER_TEMP/socialshare-demo.keystore" >> "$GITHUB_ENV"
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/socialshare-demo.keystore" \
+            -storepass "$DEMO_STORE_PASSWORD" -keypass "$DEMO_STORE_PASSWORD" \
+            -alias socialshare-demo -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname 'CN=SocialShare Demo, OU=Demo, O=SocialShare, C=KR'
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const path = 'android/app/build.gradle';
+          let source = fs.readFileSync(path, 'utf8');
+          if (!source.includes('signingConfigs {') || !/release \{[\s\S]*?signingConfig signingConfigs.debug/.test(source)) {
+            throw new Error('Unexpected Android template signing configuration');
+          }
+          source = source.replace('signingConfigs {', `signingConfigs {
+                  demo {
+                      storeFile file(System.getenv('DEMO_STORE_FILE'))
+                      storePassword System.getenv('DEMO_STORE_PASSWORD')
+                      keyAlias 'socialshare-demo'
+                      keyPassword System.getenv('DEMO_STORE_PASSWORD')
+                  }`);
+          source = source.replace(/(release \{[\s\S]*?)signingConfig signingConfigs.debug/, '$1signingConfig signingConfigs.demo');
+          fs.writeFileSync(path, source);
+          NODE
+      - name: Build standalone release APK with embedded JavaScript
+        working-directory: mobile/android
+        run: bash ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2 --console=plain
+      - name: Verify signature and collect installable APK
+        run: |
+          mkdir -p artifacts
+          cp android/app/build/outputs/apk/release/app-release.apk artifacts/SocialShare-Demo-Android.apk
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs artifacts/SocialShare-Demo-Android.apk
+          "$BUILD_TOOLS/aapt" dump badging artifacts/SocialShare-Demo-Android.apk > artifacts/apk-info.txt
+          head -n 5 artifacts/apk-info.txt
+          grep -q "package: name='com.social.bookshare.demo'" artifacts/apk-info.txt
+          if grep -q 'application-debuggable' artifacts/apk-info.txt; then
+            echo 'Expected a non-debuggable release APK.' >&2
+            exit 1
+          fi
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('artifacts/SocialShare-Demo-Android.apk') as apk:
+              assert 'assets/index.android.bundle' in apk.namelist(), 'Missing standalone JavaScript bundle'
+          PY
+          cd artifacts
+          sha256sum SocialShare-Demo-Android.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SocialShare-Demo-Android
+          path: mobile/artifacts/
+          retention-days: 30
+          if-no-files-found: error

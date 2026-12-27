@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
-import type { Social } from "./useSocialShare";
+import { DEMO_ONLY, type Social } from "./useSocialShare";
 import { PlaceGraph } from "./PlaceGraph";
 import { SavedPlacesManager } from "./SavedPlacesManager";
 import {
@@ -114,25 +114,33 @@ export function Profile({ social: x }: { social: Social }) {
       </Card>
       <View style={s.section}>
         <Heading
-          title="연결 설정"
-          sub="데모와 실제 서버 데이터를 전환할 수 있어요."
+          title={DEMO_ONLY ? "데모 체험" : "연결 설정"}
+          sub={
+            DEMO_ONLY
+              ? "PC나 서버 없이 예제 데이터로 체험합니다."
+              : "데모와 실제 서버 데이터를 전환할 수 있어요."
+          }
         />
         <Card>
-          <Field
-            label="API 서버 주소"
-            value={url}
-            onChangeText={setUrl}
-            placeholder="http://192.168.0.10:8080"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <Text style={s.muted}>
-            휴대폰에서는 PC의 LAN 주소, Android 에뮬레이터에서는 10.0.2.2를
-            사용하세요. 실제 서비스에서는 HTTPS 주소를 사용하세요.
-          </Text>
-          <Button disabled={x.busy} onPress={connect}>
-            이 서버에 연결
-          </Button>
+          {!DEMO_ONLY && (
+            <>
+              <Field
+                label="API 서버 주소"
+                value={url}
+                onChangeText={setUrl}
+                placeholder="http://192.168.0.10:8080"
+                autoCorrect={false}
+                keyboardType="url"
+              />
+              <Text style={s.muted}>
+                휴대폰에서는 PC의 LAN 주소, Android 에뮬레이터에서는 10.0.2.2를
+                사용하세요. 실제 서비스에서는 HTTPS 주소를 사용하세요.
+              </Text>
+              <Button disabled={x.busy} onPress={connect}>
+                이 서버에 연결
+              </Button>
+            </>
+          )}
           <Button
             secondary
             disabled={x.busy}
