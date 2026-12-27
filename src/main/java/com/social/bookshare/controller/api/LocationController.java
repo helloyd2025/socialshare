@@ -1,5 +1,7 @@
 package com.social.bookshare.controller.api;
 
+import com.social.bookshare.controller.error.ApiException;
+
 import java.net.URI;
 import java.util.List;
 
@@ -26,7 +28,7 @@ import com.social.bookshare.dto.response.UserLocationReponse;
 import com.social.bookshare.service.LocationService;
 
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 
 @RestController
 @RequestMapping("/api/v1/locations")
@@ -62,10 +64,10 @@ public class LocationController {
 			
 			return ResponseEntity.created(locationUri).body(responseDto);
 			
-		} catch (DataIntegrityViolationException e) {
-			return ResponseEntity.badRequest().build();
+		} catch (IllegalArgumentException | DataIntegrityViolationException e) {
+            throw ApiException.status(400);
 		} catch (Exception e) {
-			return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
 		}
 	}
 	
@@ -81,24 +83,34 @@ public class LocationController {
 		try {
 			locationService.updateUserLocation(principalDetails.getId(), request);
 			return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-		} catch (EntityNotFoundException | AccessDeniedException | IllegalStateException e) {
-			return ResponseEntity.badRequest().build();
+		} catch (EntityNotFoundException e) {
+            throw ApiException.status(404);
+        } catch (AccessDeniedException e) {
+            throw ApiException.status(403);
+        } catch (IllegalStateException e) {
+            throw ApiException.status(409);
+		} catch (IllegalArgumentException e) {
+            throw ApiException.status(400);
 		} catch (Exception e) {
-			return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
 		}
 	}
 	
 	@DeleteMapping("/user/inventory/{locationId}/delete")
 	public ResponseEntity<Void> deleteUserLocation(
 			@AuthenticationPrincipal PrincipalDetails principalDetails,
-			@PathVariable @NotBlank Long locationId) {
+			@PathVariable @Positive Long locationId) {
 		try {
 			locationService.deleteUserLocation(principalDetails.getId(), locationId);
 			return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-		} catch (EntityNotFoundException | AccessDeniedException | IllegalStateException e) {
-			return ResponseEntity.badRequest().build();
+		} catch (EntityNotFoundException e) {
+            throw ApiException.status(404);
+        } catch (AccessDeniedException e) {
+            throw ApiException.status(403);
+        } catch (IllegalStateException e) {
+            throw ApiException.status(409);
 		} catch (Exception e) {
-			return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
 		}
 	}
 }

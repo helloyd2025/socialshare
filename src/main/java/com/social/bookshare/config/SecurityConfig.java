@@ -16,9 +16,11 @@ import com.social.bookshare.config.security.JwtTokenProvider;
 public class SecurityConfig {
 	
 	private final JwtTokenProvider jwtTokenProvider;
+    private final com.social.bookshare.controller.error.ApiErrors apiErrors;
 	
-	public SecurityConfig(JwtTokenProvider jwtTokenProvider) {
+	public SecurityConfig(JwtTokenProvider jwtTokenProvider,com.social.bookshare.controller.error.ApiErrors apiErrors) {
 		this.jwtTokenProvider = jwtTokenProvider;
+        this.apiErrors = apiErrors;
 	}
 
     @Bean
@@ -27,6 +29,8 @@ public class SecurityConfig {
 			.httpBasic(httpBasic -> httpBasic.disable())
 			.csrf(csrf -> csrf.disable())
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(errors -> errors.authenticationEntryPoint((request,response,error) -> apiErrors.write(401,request,response))
+                    .accessDeniedHandler((request,response,error) -> apiErrors.write(403,request,response)))
 			.authorizeHttpRequests(auth -> auth
 					.requestMatchers("/api/v1/user/signup", "/api/v1/user/login", 
 							"/api/v1/user/reissue", "/api/v1/user/2fa/authenticate").permitAll()

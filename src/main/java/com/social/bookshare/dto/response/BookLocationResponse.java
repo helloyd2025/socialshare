@@ -1,112 +1,23 @@
 package com.social.bookshare.dto.response;
 
-import java.util.Comparator;
-
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.social.bookshare.domain.ShareType;
 
-public class BookLocationResponse {
-	
-	public static final Comparator<BookLocationResponse> DISTANCE_COMPARATOR = 
-	        Comparator.comparingDouble(BookLocationResponse::getDistance);
-	
-	public BookLocationResponse(String owner, String label, String address, double lon, double lat, double distance) {
-		this.owner = owner;
-		this.label = label;
-		this.address = address;
-		this.lon = lon;
-		this.lat = lat;
-		this.distance = distance;
-	}
-	
-	private BookLocationResponse(Builder builder) {
-//		this.type = builder.type;
-		this.owner = builder.owner;
-		this.label = builder.label;
-		this.address = builder.address;
-		this.distance = builder.distance;
-		this.lat = builder.lat;
-		this.lon = builder.lon;
-		this.isHighlight = builder.isHighlight;
-	}
-
-//	private String type;
-	private String owner;
-    private String label;
-    private String address;
-    private double distance;
-    private double lat;
-    private double lon;
-    
-    @JsonProperty("is_highlight")
-    private boolean isHighlight;
-    
-    // Getters
-//    public String getType() { return type; }
-    public String getOwner() { return owner; }
-	public String getLabel() { return label; }
-	public String getAddress() { return address; }
-	public double getDistance() { return distance; }
-	public double getLat() { return lat; }
-	public double getLon() { return lon; }
-	public boolean isHighlight() { return isHighlight; }
-	
-	//Builder
-	public static Builder builder() {
-        return new Builder();
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record BookLocationResponse(String type,Long userBookId,String owner,String label,ShareType shareType,
+        Integer loanPeriodDays,int distanceMinKm,int distanceMaxKm,@JsonProperty("is_highlight") boolean highlight,
+        com.social.bookshare.domain.HandoffPlace handoffPlace,String libraryCode,String address,Double lat,Double lon,String homepage,String phone) {
+    public static BookLocationResponse coarse(String type,Long id,String owner,String label,ShareType shareType,Integer days,double distance,double reference) {
+        int min=(int)Math.floor(distance);
+        return new BookLocationResponse(type,id,owner,label,shareType,days,min,min+1,min+1<=reference,null,null,null,null,null,null,null);
     }
-	
-	public static class Builder {
-//		private String type;
-		private String owner;
-	    private String label;
-	    private String address;
-	    private double distance;
-	    private double lat;
-	    private double lon;
-	    private boolean isHighlight;
-	    
-//	    public Builder type(String type) {
-//            this.type = type;
-//            return this;
-//        }
-	    
-	    public Builder owner(String owner) {
-	    	this.owner = owner;
-	    	return this;
-	    }
-	    
-	    public Builder label(String label) {
-            this.label = label;
-            return this;
-        }
-	    
-	    public Builder address(String address) {
-            this.address = address;
-            return this;
-        }
-	    
-	    public Builder distance(double distance) {
-            this.distance = distance;
-            return this;
-        }
-	    
-	    public Builder lat(double lat) {
-            this.lat = lat;
-            return this;
-        }
-	    
-	    public Builder lon(double lon) {
-            this.lon = lon;
-            return this;
-        }
-	    
-	    public Builder isHighlight(boolean isHighlight) {
-            this.isHighlight = isHighlight;
-            return this;
-        }
-	    
-	    public BookLocationResponse build() {
-            return new BookLocationResponse(this);
-        }
-	}
+    public static BookLocationResponse privateHandoff(Long id,String owner,ShareType type,Integer days,double distance,double reference,com.social.bookshare.domain.HandoffPlace place) {
+        int min=(int)Math.floor(distance);
+        return new BookLocationResponse("PRIVATE",id,owner,null,type,days,min,min+1,min+1<=reference,place,null,null,null,null,null,null);
+    }
+    public static BookLocationResponse library(String code,String name,String address,double lat,double lon,String homepage,String phone,double distance,double reference) {
+        int min=(int)Math.floor(distance);
+        return new BookLocationResponse("LIBRARY",null,null,name,null,null,min,min+1,min+1<=reference,null,code,address,lat,lon,homepage,phone);
+    }
 }

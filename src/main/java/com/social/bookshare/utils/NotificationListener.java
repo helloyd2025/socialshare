@@ -22,7 +22,7 @@ public class NotificationListener implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) throws Exception {
-		RTopic topic = redissonClient.getTopic("user-notifications");
+		RTopic topic = redissonClient.getTopic("USER_NOTIFICATIONS");
         
         topic.addListener(NotificationMessage.class, (_, msg) -> {
             // Receiving a message from Redis, forward it to a specific user via SSE.

@@ -33,7 +33,7 @@ public class Book {
     private Long id;
 
     @Column(length = 13, unique = true, nullable = false)
-    @Pattern(regexp = "^(\\d{10}|\\d{13}|U[0-9A-F]{12})$")
+    @Pattern(regexp = "^(\\d{10}|\\d{13}|U[A-Z0-9_-]{12})$")
     private String isbn13;	// Unofficial books start with 'U' (e.g. U3192...)
 
     @Column(nullable = false, columnDefinition = "TEXT")
@@ -128,7 +128,7 @@ public class Book {
         }
         
         public Builder imageURL(String imageURL) {
-            this.imageURL = imageURL.strip();
+            this.imageURL = imageURL == null || imageURL.isBlank() ? null : imageURL.strip();
             return this;
         }
 

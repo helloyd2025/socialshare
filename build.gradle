@@ -30,10 +30,16 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-websocket'
+	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+	implementation 'com.github.ben-manes.caffeine:jcache'
+	implementation 'com.bucket4j:bucket4j_jdk17-jcache:8.15.0'
 	runtimeOnly 'org.postgresql:postgresql'
 	//implementation 'org.hibernate:hibernate-spatial:5.6.11.Final'
 	implementation 'org.hibernate.orm:hibernate-spatial'
 	implementation 'org.redisson:redisson-spring-boot-starter:4.1.0'
+	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 	implementation 'com.giffing.bucket4j.spring.boot.starter:bucket4j-spring-boot-starter:0.14.0-RC1'
 	// JWT
 	implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
@@ -61,8 +67,35 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-websocket-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testRuntimeOnly 'com.h2database:h2'
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+    inputs.file('docs/api/openapi.json')
+    inputs.file('.github/workflows/ci.yml')
+}
+
+sourceSets {
+    integrationTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+dependencies {
+    integrationTestImplementation platform('org.testcontainers:testcontainers-bom:2.0.5')
+    integrationTestImplementation 'org.testcontainers:testcontainers-postgresql'
+    integrationTestImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+}
+tasks.register('integrationTest', Test) {
+    description = 'Runs PostgreSQL/PostGIS and Redis tests using Docker containers.'
+    group = 'verification'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter test
 }

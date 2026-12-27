@@ -1,0 +1,32 @@
+name: socialshare-local
+services:
+  postgres:
+    image: postgis/postgis:17-3.7
+    environment:
+      POSTGRES_DB: socialshare_dev
+      POSTGRES_USER: socialshare_dev
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?Run scripts/start-local.ps1 first}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U socialshare_dev -d socialshare_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres-data:
+  redis-data:

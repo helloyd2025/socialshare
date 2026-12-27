@@ -8,12 +8,13 @@ import com.social.bookshare.domain.Location;
 import com.social.bookshare.domain.UserBook.Status;
 
 public class UserBookResponse {
-	
+
 	private UserBookResponse(Builder builder) {
 		Location location = builder.location;
 		Book book = builder.book;
-		
+
 		this.id = builder.id;
+        this.locationId = location.getId();
 		this.lon = location.getLocation().getX();
 		this.lat = location.getLocation().getY();
 		this.isbn13 = book.getIsbn13();
@@ -26,9 +27,22 @@ public class UserBookResponse {
 		this.comment = builder.comment;
 		this.status = String.valueOf(builder.status);
 		this.updatedAt = builder.updatedAt;
+        this.shareType = builder.shareType;
+        this.loanPeriodDays = builder.loanPeriodDays;
+        this.handoffPlace = builder.handoffPlace;
+        this.handoffSourcePlace = builder.handoffSourcePlace;
+        this.handoffSourcePlaceId = builder.handoffSourcePlaceId;
 	}
 
-	private Long id;
+	private Long handoffSourcePlaceId;
+    private com.social.bookshare.domain.HandoffPlace handoffSourcePlace;
+    private com.social.bookshare.domain.HandoffPlace handoffPlace;
+    public Long getHandoffSourcePlaceId() { return handoffSourcePlaceId; }
+    public com.social.bookshare.domain.HandoffPlace getHandoffSourcePlace() { return handoffSourcePlace; }
+    public com.social.bookshare.domain.HandoffPlace getHandoffPlace() { return handoffPlace; }
+    private Long id;
+    private Long locationId;
+    public Long getLocationId() { return locationId; }
 	private double lon;
 	private double lat;
 	private String isbn13;
@@ -40,10 +54,14 @@ public class UserBookResponse {
 	private String imageURL;
 	private String comment;
 	private String status;
-	
+    private com.social.bookshare.domain.ShareType shareType;
+    private Integer loanPeriodDays;
+    public com.social.bookshare.domain.ShareType getShareType() { return shareType; }
+    public Integer getLoanPeriodDays() { return loanPeriodDays; }
+
 	@JsonProperty("updated_at")
 	private LocalDateTime updatedAt;
-	
+
 	// Getters
 	public Long getId() { return id; }
 	public double getLon() { return lon; }
@@ -58,50 +76,61 @@ public class UserBookResponse {
 	public String getComment() { return comment; }
 	public String getStatus() { return status; }
 	public LocalDateTime getUpdatedAt() { return updatedAt; }
-	
+
 	//Builder
 	public static Builder builder() {
         return new Builder();
     }
-	
+
 	public static class Builder {
-		private Long id;
+		private Long handoffSourcePlaceId;
+    private com.social.bookshare.domain.HandoffPlace handoffSourcePlace;
+    private com.social.bookshare.domain.HandoffPlace handoffPlace;
+
+    private Long id;
 		private Location location;
 		private Book book;
 		private String comment;
 		private Status status;
+        private com.social.bookshare.domain.ShareType shareType;
+        private Integer loanPeriodDays;
 		private LocalDateTime updatedAt;
-	    
-	    public Builder id(Long id) {
+
+	    public Builder handoffSourcePlaceId(Long id) { this.handoffSourcePlaceId=id; return this; }
+        public Builder handoffSourcePlace(com.social.bookshare.domain.HandoffPlace place) { this.handoffSourcePlace=place; return this; }
+        public Builder handoffPlace(com.social.bookshare.domain.HandoffPlace place) { this.handoffPlace=place; return this; }
+        public Builder shareType(com.social.bookshare.domain.ShareType type) { shareType = type; return this; }
+        public Builder loanPeriodDays(Integer days) { loanPeriodDays = days; return this; }
+        public Builder id(Long id) {
             this.id = id;
             return this;
         }
-	    
+
 	    public Builder location(Location location) {
             this.location = location;
             return this;
         }
-	    
+
 	    public Builder book(Book book) {
             this.book = book;
             return this;
         }
-	    
+
 	    public Builder comment(String comment) {
             this.comment = comment;
             return this;
         }
-	    
+
 	    public Builder status(Status status) {
             this.status = status;
             return this;
         }
-	    
+
 	    public Builder updatedAt(LocalDateTime updatedAt) {
             this.updatedAt = updatedAt;
             return this;
         }
-	    
+
 	    public UserBookResponse build() {
             return new UserBookResponse(this);
         }

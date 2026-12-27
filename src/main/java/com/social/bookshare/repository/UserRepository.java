@@ -10,6 +10,10 @@ import com.social.bookshare.domain.User;
 
 public interface UserRepository extends JpaRepository<User, Long>{
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id=:id")
+    Optional<User> findByIdForLocationSave(@Param("id") Long id);
+
 	public Optional<User> findByEmail(String email);
 	
 	public boolean existsById(Long id);

@@ -1,5 +1,7 @@
 package com.social.bookshare.controller.api;
 
+import com.social.bookshare.controller.error.ApiException;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -58,9 +60,9 @@ public class LoginController {
                 return ResponseEntity.ok(tokenResponse.toPublicResponse());
     		}
     	} catch (UsernameNotFoundException | AccessDeniedException | BadCredentialsException e) {
-    		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw ApiException.status(401);
     	} catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            throw ApiException.status(500);
         }
     }
     
@@ -78,9 +80,9 @@ public class LoginController {
             return ResponseEntity.ok(tokenResponse.toPublicResponse());
             
         } catch (UsernameNotFoundException | AccessDeniedException | IllegalStateException | BadCredentialsException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw ApiException.status(401);
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            throw ApiException.status(500);
         }
     }
     
@@ -95,9 +97,9 @@ public class LoginController {
     		return ResponseEntity.status(HttpStatus.CREATED).body(tokenResponse.toPublicResponse());
     		
     	} catch (IllegalStateException e) {
-    		return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            throw ApiException.status(409);
     	} catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            throw ApiException.status(500);
         }
     }
     
@@ -110,7 +112,7 @@ public class LoginController {
     		return ResponseEntity.ok(newTokenResponse.toPublicResponse());
     		
     	} catch (Exception e) {
-    		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw ApiException.status(401);
     	}
     }
     

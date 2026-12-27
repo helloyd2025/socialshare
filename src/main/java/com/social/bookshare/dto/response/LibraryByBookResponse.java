@@ -23,6 +23,10 @@ public class LibraryByBookResponse {
     }
 	
 	public static class LibInfo {
+        private String libCode; private String homepage; private String tel;
+        public String getLibCode() { return libCode; } public void setLibCode(String value) { libCode=value; }
+        public String getHomepage() { return homepage; } public void setHomepage(String value) { homepage=value; }
+        public String getTel() { return tel; } public void setTel(String value) { tel=value; }
         private String libName;
         private String address;
         private String latitude;

@@ -6,6 +6,10 @@ import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class NotificationMessage {
+    public NotificationMessage() {}
+    private String eventId;
+    public String getEventId() { return eventId; }
+    public void setEventId(String id) { eventId=id; }
 	
 	private NotificationMessage(Builder builder) {
 		this.receiverId = builder.receiverId;

@@ -6,6 +6,12 @@ public class LocationUpdateRequest {
 
 	private Long id;
 	private String label;
+	private String address;
+    @JsonProperty("user_lat") private Double userLat;
+    @JsonProperty("user_lon") private Double userLon;
+    public String getAddress() { return address; }
+    public Double getUserLat() { return userLat; }
+    public Double getUserLon() { return userLon; }
 	
 //	@JsonProperty("user_lat")
 //	private double userLat;

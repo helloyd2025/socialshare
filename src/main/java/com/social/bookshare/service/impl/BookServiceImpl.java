@@ -94,69 +94,40 @@ public class BookServiceImpl implements BookService {
 		}
 		
 		if (strictly) {
-			return bookRepository.searchPrivateBooksStrictly(isbn13, title, volume, Kdc.valueOf(className.toUpperCase()), author, publisher);
+			return bookRepository.searchPrivateBooksStrictly(isbn13, title, volume, className == null ? null : Kdc.valueOf(className.toUpperCase()), author, publisher);
 		} else {
-			return bookRepository.searchPrivateBooks(isbn13, title, volume, Kdc.valueOf(className.toUpperCase()), author, publisher);
+			return bookRepository.searchPrivateBooks(isbn13, title, volume, className == null ? null : Kdc.valueOf(className.toUpperCase()), author, publisher);
 		}
 	}
     
     @Override
     @Transactional(readOnly = true)
 	public List<BookLocationResponse> getIntegratedBookLocations(String isbn13, double userLat, double userLon, double refDist, int pageSize) {
-    	if (pageSize > 20) {
-    		throw new IllegalArgumentException("Page size: too many to load");
-    	}
-    	List<BookLocationResponse> privateResponses = new ArrayList<>();
-    	List<BookLocationResponse> libraryResponses = new ArrayList<>();
+        if(pageSize<1 || pageSize>20 || !Double.isFinite(userLat) || !Double.isFinite(userLon)
+                || userLat < -90 || userLat > 90 || userLon < -180 || userLon > 180 || !Double.isFinite(refDist) || refDist<0)
+            throw new IllegalArgumentException("Invalid location search parameters");
+        Point userLocation=geometryUtils.createPoint(userLon,userLat);
+        List<BookLocationResponse> privateResponses=new ArrayList<>();
+        for(var item:bookRepository.findPrivateBookLocationsWithDistance(isbn13,userLocation,Math.max(1,pageSize/2))) {
+            var place=com.social.bookshare.domain.HandoffPlace.of(com.social.bookshare.domain.HandoffPlace.Visibility.valueOf(item.getHandoffVisibility()),item.getHandoffLabel(),item.getHandoffAddress(),item.getHandoffLat(),item.getHandoffLon(),item.getHandoffAvailability());
+            privateResponses.add(BookLocationResponse.privateHandoff(item.getUserBookId(),item.getOwner(),
+                    com.social.bookshare.domain.ShareType.valueOf(item.getShareType()),item.getLoanPeriodDays(),item.getDistance(),refDist,place));
+        }
+        List<BookLocationResponse> libraryResponses=new ArrayList<>();
+        int remaining=pageSize-privateResponses.size();
+        if(remaining>0) for(var library:findLibrariesByIsbn(isbn13,remaining)) {
+            double lat,lon;
+            try { lat=Double.parseDouble(library.getLatitude()); lon=Double.parseDouble(library.getLongitude());
+                com.social.bookshare.domain.HandoffPlace.validatePoint(lat,lon); }
+            catch(RuntimeException invalid) { continue; }
+            double distance=geometryUtils.calculateDistance(userLat,userLon,lat,lon)/1000.0;
+            libraryResponses.add(BookLocationResponse.library(library.getLibCode(),library.getLibName(),library.getAddress(),lat,lon,library.getHomepage(),library.getTel(),distance,refDist));
+        }
+        libraryResponses.sort(java.util.Comparator.comparingInt(BookLocationResponse::distanceMinKm)
+                .thenComparing(BookLocationResponse::label,java.util.Comparator.nullsLast(String::compareTo)));
+        return Stream.concat(privateResponses.stream(),libraryResponses.stream()).limit(pageSize).toList();
+    }
 
-        Point userLocation = geometryUtils.createPoint(userLon, userLat);
-        
-        // 1. DB private books (PostGIS)
-        List<BookLocationProjection> dbResults = bookRepository.findPrivateBookLocationsWithDistance(isbn13, userLocation, pageSize/2);
-        
-        for (BookLocationProjection dbItem : dbResults) {
-        	double distance = dbItem.getDistance();
-        	
-        	privateResponses.add(BookLocationResponse.builder()
-//        			.type("PRIVATE")
-        			.owner(dbItem.getOwner())
-        			.label(dbItem.getLabel())
-        			.address(dbItem.getAddress())
-        			.distance(Math.round(distance * 100.0) / 100.0)
-        			.lat(dbItem.getLat())
-        			.lon(dbItem.getLon())
-        			.isHighlight(distance <= refDist)
-        			.build());
-        }
-        
-        // 2. API libraries
-        List<LibraryByBookResponse.LibInfo> apiLibraries = this.findLibrariesByIsbn(isbn13, pageSize-privateResponses.size());
-        
-        for (LibraryByBookResponse.LibInfo lib : apiLibraries) {
-        	double libLat = Double.parseDouble(lib.getLatitude());
-            double libLon = Double.parseDouble(lib.getLongitude());
-            
-            double distance = geometryUtils.calculateDistance(libLon, libLat, userLon, userLat);
-            
-            libraryResponses.add(BookLocationResponse.builder()
-//            		.type("LIBRARY")
-            		.owner(null)
-            		.label(lib.getLibName())
-            		.address(lib.getAddress())
-            		.distance(Math.round(distance * 100.0) / 100.0)
-            		.lat(libLon)
-            		.lon(libLat)
-            		.isHighlight(distance <= refDist)
-            		.build());
-        }
-        
-        privateResponses.sort(BookLocationResponse.DISTANCE_COMPARATOR);
-        libraryResponses.sort(BookLocationResponse.DISTANCE_COMPARATOR);
-        
-        return Stream.concat(privateResponses.stream(), libraryResponses.stream())
-        		.collect(Collectors.toList());
-	}
-    
     @Override
     @Transactional(readOnly = true)
     public Book getBook(String isbn13) {

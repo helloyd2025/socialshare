@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "SocialShare",
+    "slug": "socialshare",
+    "scheme": "socialshare",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.social.bookshare"
+    },
+    "android": {
+      "package": "com.social.bookshare"
+    },
+    "web": {
+      "name": "SocialShare · 책으로 연결되는 우리 동네"
+    },
+    "plugins": ["expo-secure-store", "expo-status-bar"]
+  }
+}

@@ -1,7 +1,17 @@
 spring:
+  flyway:
+    enabled: false # H2 기동 테스트는 PostgreSQL 전용 SQL을 실행하지 않는다.
+  cache:
+    type: jcache
+    cache-names: buckets
+    jcache:
+      provider: com.github.benmanes.caffeine.jcache.spi.CaffeineCachingProvider
+  sql:
+    init:
+      mode: never # PostgreSQL 전용 schema.sql은 H2에서 실행하지 않음
   datasource:
-    # H2 인메모리 DB 설정 (PostgreSQL 모드 활성화)
-    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    # 일반 H2 기동 검증. PostGIS SQL은 별도 PostgreSQL 통합 테스트에서 검증.
+    url: jdbc:h2:mem:testdb;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=KEY
     driver-class-name: org.h2.Driver
     username: sa
     password:
@@ -10,6 +20,8 @@ spring:
       ddl-auto: create-drop # 테스트마다 테이블을 새로 만들고 삭제함
     properties:
       hibernate:
+        hbm2ddl:
+          halt_on_error: true
         # H2용 방언으로 설정 (PostGIS 기능은 테스트 시 제한될 수 있음)
         dialect: org.hibernate.dialect.H2Dialect
   data:
@@ -18,3 +30,38 @@ spring:
       # 테스트 환경용 임베디드 Redis 설정을 하거나 관련 로직을 Mocking해야 합니다.
       host: localhost
       port: 6379
+
+jwt:
+  secret: test-only-jwt-secret-at-least-32-bytes-long
+  accessTokenValidTime: 3600000
+  refreshTokenValidTime: 604800000
+  preAuthTokenValidTime: 180000
+secret:
+  encryption:
+    key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+data4library:
+  api:
+    url: http://localhost:18080
+    key: test-only
+
+bucket4j:
+  enabled: true
+  cache-to-use: jcache
+  filters:
+    - cache-name: buckets
+      id: reissue-rate-limit
+      url: ^/api/v1/user/reissue$
+      rate-limits:
+        - cache-key: getRemoteAddr()
+          bandwidths:
+            - capacity: 10
+              time: 1
+              unit: minutes
+
+loans:
+  expiry:
+    enabled: false
+
+notifications:
+  outbox:
+    enabled: false

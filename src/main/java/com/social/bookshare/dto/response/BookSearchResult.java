@@ -5,6 +5,18 @@ import com.social.bookshare.domain.Book.Kdc;
 
 public class BookSearchResult {
 
+    public BookSearchResult(String title, short volume, Kdc className, String author,
+            String publisher, String isbn13, String image, boolean fromLibrary) {
+        this.title = title;
+        this.volume = volume;
+        this.className = className;
+        this.author = author;
+        this.publisher = publisher;
+        this.isbn13 = isbn13;
+        this.image = image;
+        this.fromLibrary = fromLibrary;
+    }
+
 	public BookSearchResult(String title, short volume, String className, String author, 
 			String publisher, String isbn13, String image, boolean fromLibrary) {
 		this.title = title;

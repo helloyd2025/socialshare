@@ -1,5 +1,7 @@
 package com.social.bookshare.controller.api;
 
+import com.social.bookshare.controller.error.ApiException;
+
 import java.util.List;
 import java.util.Map;
 
@@ -25,7 +27,7 @@ import com.social.bookshare.dto.response.UserBookResponse;
 import com.social.bookshare.service.UserBookService;
 
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 
 @RestController
 @RequestMapping("/api/v1/user-books")
@@ -40,15 +42,17 @@ public class UserBookController {
 	@PostMapping("/register/request")
 	public ResponseEntity<BookSearchResult> requestRegistration(
 			@AuthenticationPrincipal PrincipalDetails principalDetails, 
-			@RequestBody BookRegisterRequest request) {
+			@jakarta.validation.Valid @RequestBody BookRegisterRequest request) {
 		try {
             return ResponseEntity.ok(userBookService.requestBookRegistration(principalDetails.getId(), request));
 		} catch (IllegalArgumentException e) {
-			return ResponseEntity.badRequest().body(null);
-		} catch (EntityNotFoundException e) {
-			return ResponseEntity.notFound().build();
+            throw ApiException.status(400);
+		} catch (AccessDeniedException e) {
+            throw ApiException.status(403);
+        } catch (EntityNotFoundException e) {
+            throw ApiException.status(404);
 		} catch (Exception e) {
-			return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
 		}
 	}
 	
@@ -58,10 +62,14 @@ public class UserBookController {
 	        @RequestParam boolean confirm) {
 	    try {
 	        return ResponseEntity.ok(userBookService.confirmBookRegistration(principalDetails.getId(), confirm));
-		} catch (IllegalStateException e) {
-	    	return ResponseEntity.status(HttpStatus.REQUEST_TIMEOUT).build();
+		} catch (IllegalArgumentException e) {
+            throw ApiException.status(400);
+        } catch (AccessDeniedException e) {
+            throw ApiException.status(403);
+        } catch (IllegalStateException e) {
+            throw ApiException.status(408);
 	    } catch (Exception e) {
-	    	return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
 	    }
 	}
 	
@@ -73,28 +81,40 @@ public class UserBookController {
 	@PatchMapping("/inventory/update")
 	public ResponseEntity<Void> updateUserBook(
 			@AuthenticationPrincipal PrincipalDetails principalDetails,
-			@RequestBody UserBookUpdateRequest request) {
+			@jakarta.validation.Valid @RequestBody UserBookUpdateRequest request) {
 		try {
 			userBookService.updateUserBook(principalDetails.getId(), request);
 			return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-		} catch (EntityNotFoundException | AccessDeniedException | IllegalStateException e) {
-			return ResponseEntity.badRequest().build();
+		} catch (AccessDeniedException e) {
+            throw ApiException.status(403);
+        } catch (IllegalStateException e) {
+            throw ApiException.status(409);
+        } catch (EntityNotFoundException e) {
+            throw ApiException.status(404);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.status(400);
 		} catch (Exception e) {
-			return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
 		}
 	}
 	
 	@DeleteMapping("/inventory/{userBookId}/delete")
 	public ResponseEntity<Void> deleteUserBook(
 			@AuthenticationPrincipal PrincipalDetails principalDetails,
-			@PathVariable @NotBlank Long userBookId) {
+			@PathVariable @Positive Long userBookId) {
 		try {
 			userBookService.deleteUserBook(principalDetails.getId(), userBookId);
 			return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-		} catch (EntityNotFoundException | AccessDeniedException | IllegalStateException e) {
-			return ResponseEntity.badRequest().build();
+		} catch (AccessDeniedException e) {
+            throw ApiException.status(403);
+        } catch (IllegalStateException e) {
+            throw ApiException.status(409);
+        } catch (EntityNotFoundException e) {
+            throw ApiException.status(404);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.status(400);
 		} catch (Exception e) {
-			return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
 		}
 	}
 }

@@ -1,5 +1,7 @@
 package com.social.bookshare.controller.api;
 
+import com.social.bookshare.controller.error.ApiException;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,10 +40,10 @@ public class BookController {
             @RequestParam(required = false) String author,
             @RequestParam(required = false) String publisher,
             @RequestParam(required = false) String keywords,
-            @RequestParam(value = "page_size", defaultValue = "20") int pageSize) {
+            @RequestParam(value = "page_size", defaultValue = "20") @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(100) int pageSize) {
 		
 		if (Stream.of(isbn13, title, author, publisher, keywords).allMatch(s -> s == null || s.isBlank())) {
-            return ResponseEntity.badRequest().build();
+            throw ApiException.status(400);
         }
 
 		// 1. Search libraries (data4library.kr)
@@ -70,7 +72,7 @@ public class BookController {
         }
         
         if (integratedMap.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            throw ApiException.status(404);
         } else {
         	return ResponseEntity.ok(new ArrayList<>(integratedMap.values()));
         }
@@ -86,9 +88,9 @@ public class BookController {
         try {
             return ResponseEntity.ok(bookService.getIntegratedBookLocations(isbn13, userLat, userLon, refDist, pageSize));
         } catch (IllegalArgumentException e) {
-        	return ResponseEntity.badRequest().build();
+            throw ApiException.status(400);
         } catch (Exception e) {
-        	return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
         }
     }
 }

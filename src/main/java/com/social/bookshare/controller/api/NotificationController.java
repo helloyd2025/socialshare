@@ -18,7 +18,11 @@ public class NotificationController {
 	private final Map<Long, SseEmitter> emitters = new ConcurrentHashMap<>();
 	
 	@GetMapping(value = "/subscribe/{userId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-	public SseEmitter subscribe(@PathVariable Long userId) {
+	public SseEmitter subscribe(@PathVariable Long userId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.social.bookshare.config.security.PrincipalDetails principal) {
+        if (principal == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);
+        if (!java.util.Objects.equals(userId,principal.getId()))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
         SseEmitter emitter = new SseEmitter(60 * 60 * 1000L); // Set expiration time to 1 hour
         emitters.put(userId, emitter);
 
@@ -41,7 +45,10 @@ public class NotificationController {
         SseEmitter emitter = emitters.get(userId);
         if (emitter != null) {
             try {
-                emitter.send(SseEmitter.event().name("notification").data(data));
+                var event=SseEmitter.event().name("notification").data(data);
+                if(data instanceof com.social.bookshare.dto.NotificationMessage message && message.getEventId()!=null)
+                    event.id(message.getEventId());
+                emitter.send(event);
             } catch (IOException e) {
                 emitters.remove(userId);
             }

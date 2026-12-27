@@ -52,14 +52,15 @@ public class Location extends BaseEntity {
 	private boolean isActive = true; // default true
 	
 //	public void updateLocation(String label, double userLat, double userLon, boolean isActive) {
-//		this.label = label.strip();
+//		this.label = label == null ? null : label.strip();
 //		this.isActive = isActive;
 //		this.location = GeometryUtils.createPoint(userLon, userLat);
 //	}
 	public void updateLocation(String label, boolean isActive) {
-		this.label = label.strip();
+		this.label = label == null ? null : label.strip();
 		this.isActive = isActive;
 	}
+    public void move(String address,Point point) { this.address=address.strip(); this.location=point; }
 	
 	// Getters
 	public Long getId() { return id; }
@@ -94,7 +95,7 @@ public class Location extends BaseEntity {
         }
     	
     	public Builder label(String label) {
-            this.label = label.strip();
+            this.label = label == null ? null : label.strip();
             return this;
         }
     	

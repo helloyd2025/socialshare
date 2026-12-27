@@ -21,11 +21,14 @@ public class UserKeyServiceImpl implements UserKeyService {
 	private final UserKeyRepository userKeyRepository;
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
+	private final EncryptionUtils encryptionUtils;
 	
-	public UserKeyServiceImpl(UserKeyRepository userKeyRepository, UserRepository userRepository, PasswordEncoder passwordEncoder) {
+	public UserKeyServiceImpl(UserKeyRepository userKeyRepository, UserRepository userRepository,
+            PasswordEncoder passwordEncoder, EncryptionUtils encryptionUtils) {
 		this.userKeyRepository = userKeyRepository;
 		this.userRepository = userRepository;
 		this.passwordEncoder = passwordEncoder;
+        this.encryptionUtils = encryptionUtils;
 	}
 
 	@Override
@@ -39,7 +42,7 @@ public class UserKeyServiceImpl implements UserKeyService {
 	    }
 
 	    byte[] salt = user.getDecodedSalt();
-	    String encryptedKey = EncryptionUtils.encryptHybrid(request.getPassword(), salt, request.getApiKey());
+	    String encryptedKey = encryptionUtils.encryptHybrid(request.getPassword(), salt, request.getApiKey());
 
 	    UserKey userKey = UserKey.builder()
 	    		.user(user)

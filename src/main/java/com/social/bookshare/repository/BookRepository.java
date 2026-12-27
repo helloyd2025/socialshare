@@ -16,17 +16,17 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
 	public Optional<Book> findByIsbn13(String isbn);
 	
-	@Query(value = "SELECT DISTINCT new com.social.bookshare.dto.BookSearchResult("
-			+ "b.title, b.volume, b.className, b.author, b.publisher, b.isbn13, b.imageUrl, FALSE)"
+	@Query(value = "SELECT DISTINCT new com.social.bookshare.dto.response.BookSearchResult("
+			+ "b.title, b.volume, b.className, b.author, b.publisher, b.isbn13, b.imageURL, FALSE)"
 			+ " FROM Book b"
 			+ " WHERE b.isbn13 = :isbn13"
 			+ "	OR ("
-			+ "		(:title IS NULL OR LOWER(b.title) LIKE LOWER(CONCAT('%', :title, '%')))"
+			+ "		(CAST(:title AS string) IS NULL OR LOWER(b.title) LIKE LOWER(CONCAT('%', CAST(:title AS string), '%')))"
 			+ "		AND (:volume IS NULL OR b.volume = :volume)"
 			+ "		AND (:className IS NULL OR b.className = :className)"
-			+ " 	AND (:author IS NULL OR LOWER(b.author) LIKE LOWER(CONCAT('%', :author, '%')))"
-			+ " 	AND (:publisher IS NULL OR LOWER(b.publisher) LIKE LOWER(CONCAT('%', :publisher, '%')))"
-			+ "		AND (:title IS NOT NULL OR :author IS NOT NULL OR :publisher IS NOT NULL)"
+			+ " 	AND (CAST(:author AS string) IS NULL OR LOWER(b.author) LIKE LOWER(CONCAT('%', CAST(:author AS string), '%')))"
+			+ " 	AND (CAST(:publisher AS string) IS NULL OR LOWER(b.publisher) LIKE LOWER(CONCAT('%', CAST(:publisher AS string), '%')))"
+			+ "		AND (CAST(:title AS string) IS NOT NULL OR CAST(:author AS string) IS NOT NULL OR CAST(:publisher AS string) IS NOT NULL)"
 			+ "	)"
 			+ " ORDER BY b.title ASC")
 	public List<BookSearchResult> searchPrivateBooks(
@@ -38,17 +38,17 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 		        @Param("publisher") String publisher
 	        );
 	
-	@Query(value = "SELECT DISTINCT new com.social.bookshare.dto.BookSearchResult("
-			+ "b.title, b.volume, b.className, b.author, b.publisher, b.isbn13, b.imageUrl, FALSE)"
+	@Query(value = "SELECT DISTINCT new com.social.bookshare.dto.response.BookSearchResult("
+			+ "b.title, b.volume, b.className, b.author, b.publisher, b.isbn13, b.imageURL, FALSE)"
 			+ " FROM Book b"
 			+ " WHERE b.isbn13 = :isbn13"
 			+ "	OR ("
-			+ "		(:title IS NULL OR LOWER(b.title) = LOWER(:title))"
+			+ "		(CAST(:title AS string) IS NULL OR LOWER(b.title) = LOWER(CAST(:title AS string)))"
 			+ "		AND (:volume IS NULL OR b.volume = :volume)"
 			+ "		AND (:className IS NULL OR b.className = :className)"
-			+ " 	AND (:author IS NULL OR LOWER(b.author) = LOWER(:author))"
-			+ " 	AND (:publisher IS NULL OR LOWER(b.publisher) = LOWER(:publisher))"
-			+ "		AND (:title IS NOT NULL OR :author IS NOT NULL OR :publisher IS NOT NULL)"
+			+ " 	AND (CAST(:author AS string) IS NULL OR LOWER(b.author) = LOWER(CAST(:author AS string)))"
+			+ " 	AND (CAST(:publisher AS string) IS NULL OR LOWER(b.publisher) = LOWER(CAST(:publisher AS string)))"
+			+ "		AND (CAST(:title AS string) IS NOT NULL OR CAST(:author AS string) IS NOT NULL OR CAST(:publisher AS string) IS NOT NULL)"
 			+ "	)"
 			+ " ORDER BY b.title ASC")
 	public List<BookSearchResult> searchPrivateBooksStrictly(
@@ -62,25 +62,27 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 	
 	public interface BookLocationProjection {
 		String getOwner();
-	    String getLabel();
-	    String getAddress();
-	    Double getLon();
-	    Double getLat();
+        Long getUserBookId();
+        String getShareType();
+        Integer getLoanPeriodDays();
 	    Double getDistance();
+        String getHandoffVisibility(); String getHandoffLabel(); String getHandoffAddress();
+        Double getHandoffLat(); Double getHandoffLon(); String getHandoffAvailability();
 	}
 
 	@Query(value = "SELECT us.name as owner,"
-			+ " ul.label as label, ul.address as address,"
-			+ " ST_X(ul.location) as lon, ST_Y(ul.location) as lat,"
-			+ " ST_DistanceSphere(ul.location, :userPoint) / 1000.0 as distance"
-			+ " FROM user_books ub"
+            + " ub.id as \"userBookId\", ub.share_type as \"shareType\", ub.loan_period_days as \"loanPeriodDays\","
+            + " ub.handoff_visibility as \"handoffVisibility\", ub.handoff_label as \"handoffLabel\", ub.handoff_address as \"handoffAddress\","
+            + " ub.handoff_lat as \"handoffLat\", ub.handoff_lon as \"handoffLon\", ub.handoff_availability as \"handoffAvailability\","
+            + " FLOOR(ST_DistanceSphere(ST_SetSRID(ST_MakePoint(ub.handoff_lon,ub.handoff_lat),4326), :userPoint) / 1000.0) as distance"
+			+ " FROM user_books ub JOIN books b ON ub.book_id = b.id"
 			+ " JOIN users us ON ub.owner_id = us.id"
 			+ " JOIN user_locations ul ON ub.location_id = ul.id"
-			+ " WHERE ub.isbn13 = :isbn13"
+			+ " WHERE b.isbn13 = :isbn13"
 			+ " AND ub.status = 'AVAILABLE'"
-			+ "	AND ub.loaner_id IS NULL"
 			+ " AND ul.is_active IS TRUE"
-			+ " ORDER BY distance ASC"
+            + " AND ub.handoff_visibility IS NOT NULL"
+			+ " ORDER BY distance ASC, ub.id ASC"
 			+ " LIMIT :pageSize", 
 			nativeQuery = true)
 	public List<BookLocationProjection> findPrivateBookLocationsWithDistance(

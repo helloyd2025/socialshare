@@ -1,5 +1,7 @@
 package com.social.bookshare.controller.api;
 
+import com.social.bookshare.controller.error.ApiException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -36,9 +38,9 @@ public class AuthController {
 			return ResponseEntity.status(HttpStatus.ACCEPTED).build();
 			
 		} catch (EntityNotFoundException | AccessDeniedException | BadCredentialsException e) {
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw ApiException.status(401);
 		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            throw ApiException.status(500);
 		}
 	}
 }

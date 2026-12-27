@@ -1,11 +1,21 @@
 server:
   port: 8080
 
+loans:
+  expiry:
+    enabled: true
+    scan-delay-ms: 60000
+
 spring:
   config:
     import: optional:file:.env[.properties] # .env import
   application:
     name: bookshare
+  cache:
+    type: jcache
+    cache-names: buckets
+    jcache:
+      provider: com.github.benmanes.caffeine.jcache.spi.CaffeineCachingProvider
   datasource:
     url: ${DB_HOST}
     username: ${DB_USER}
@@ -17,14 +27,20 @@ spring:
       port: 6379
   jpa:
     database: postgresql
-    database-platform: org.hibernate.spatial.dialect.postgis.PostgisPG95Dialect
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         "[format_sql]": true
     show-sql: true
+  sql:
+    init:
+      mode: never
+  flyway:
+    baseline-on-migrate: false
+    clean-disabled: true
 
 genai:
   api:
@@ -48,14 +64,19 @@ secret:
 
 bucket4j:
   enabled: true
+  cache-to-use: jcache
   filters:
-    # '토큰 재발급' 엔드포인트에 대한 규칙
-    cache-name: buckets
-    id: "reissue-rate-limit"
-    url: /api/v1/user/reissue # 규칙을 적용할 URL 경로
-    strategy: ip # 클라이언트를 식별할 방법 (IP 주소 기준)
-    rate-limits:
-      bandwidth:
-        capacity: 10 # 버킷(요청 가능 횟수)의 총량
-        time: 1      # 버킷이 재충전되는 시간
-        unit: minutes # 시간 단위 (seconds, minutes, hours, days)
+    - cache-name: buckets
+      id: "reissue-rate-limit"
+      url: ^/api/v1/user/reissue$
+      rate-limits:
+        - cache-key: getRemoteAddr()
+          bandwidths:
+            - capacity: 10
+              time: 1
+              unit: minutes
+
+notifications:
+  outbox:
+    enabled: true
+    scan-delay-ms: 5000

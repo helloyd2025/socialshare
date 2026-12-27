@@ -40,11 +40,13 @@ public class UserBookServiceImpl implements UserBookService {
 	private final LocationService locationService;
 	private final EntityMapper entityMapper;
 	private final RedissonClient redissonClient;
+    private final com.social.bookshare.service.SavedPlaceService savedPlaces;
 	
 	private static final String PENDING_REGISTRATION_PREFIX = "USER_BOOK:REGISTRATION:REQUEST:";
 
 	public UserBookServiceImpl(UserBookRepository userBookRepository, BookService bookService, LocationService locationService, 
-			EntityMapper entityMapper, RedissonClient redissonClient) {
+			EntityMapper entityMapper, RedissonClient redissonClient, com.social.bookshare.service.SavedPlaceService savedPlaces) {
+        this.savedPlaces=savedPlaces;
 		this.userBookRepository = userBookRepository;
 		this.bookService = bookService;
 		this.locationService = locationService;
@@ -55,7 +57,10 @@ public class UserBookServiceImpl implements UserBookService {
 	@Override
 	@Transactional
 	public BookSearchResult requestBookRegistration(Long userId, BookRegisterRequest request) {
-		String isbn13 = request.getIsbn13();
+		new com.social.bookshare.domain.SharingPolicy(request.getShareType(), request.getLoanPeriodDays());
+        UserBook.validateEditableStatus(request.getStatus() == null ? Status.AVAILABLE : Status.valueOf(request.getStatus().strip().toUpperCase()));
+        if(request.getHandoffPlace()!=null) { request.getHandoffPlace().toPrivateValue(); request.getHandoffPlace().toValue(); }
+        String isbn13 = request.getIsbn13();
 		String title = request.getTitle();
 		Short volume = request.getVolume();
 		String className = request.getClassName();
@@ -72,9 +77,10 @@ public class UserBookServiceImpl implements UserBookService {
 		// request must have either lon-lat pair or label
 		boolean hasLabel = label != null && !label.isBlank();
 		boolean hasLatLon = Stream.of(userLat, userLon).allMatch(d -> d != null);
+        boolean hasLocationId=request.getLocationId()!=null;
 		
 		if (!((hasIsbn && !hasDetails) || (!hasIsbn && hasDetails)) 
-			|| !((hasLabel && !hasLatLon) || (!hasLabel && hasLatLon))) {
+			|| ((hasLabel?1:0)+(hasLatLon?1:0)+(hasLocationId?1:0)!=1)) {
 			throw new IllegalArgumentException("Invalid register request");
 		}
 		
@@ -99,7 +105,10 @@ public class UserBookServiceImpl implements UserBookService {
 		request.setBookSearchResult(suggestedBook);
 		
 		// 2. User_locations
-		if (label != null) { // Register with saved location
+		if (hasLocationId) {
+            validateLocation(userId,request.getLocationId());
+            locationId=request.getLocationId();
+        } else if (label != null) { // Register with saved location
 			locationId = locationService.getUserLocation(userId, label).getId();
 		} else { // Register with current location
 			locationId = locationService.registerUserLocation(userId, null, address, userLat, userLon, true).getId();
@@ -125,6 +134,7 @@ public class UserBookServiceImpl implements UserBookService {
 	    	Map<String, String> response = new HashMap<>();
 		    
 		    if (confirm) {
+                new com.social.bookshare.domain.SharingPolicy(originalRequest.getShareType(), originalRequest.getLoanPeriodDays());
 		    	Long bookId;
 		    	Long locationId;
 		    	
@@ -136,30 +146,25 @@ public class UserBookServiceImpl implements UserBookService {
 					bookId = bookService.getBook(originalRequest.getIsbn13()).getId();
 				}
 				
-				if (originalRequest.getLabel() == null) {
-					// user_locations
-					locationId = locationService.registerUserLocation(userId, 
-							originalRequest.getLabel(), 
-							originalRequest.getAddress(), 
-							originalRequest.getUserLat(), 
-							originalRequest.getUserLon(), 
-							true).getId();
-					
-					originalRequest.setLocationId(locationId);
-				} else {
-					locationId = locationService.getUserLocation(userId, originalRequest.getLabel()).getId();
-					originalRequest.setLocationId(locationId);
-				}
-				
+                locationId = originalRequest.getLocationId();
+                validateLocation(userId, locationId);
+
 				// user_books
 				UserBookRegisterRequest ubRequest = UserBookRegisterRequest.builder()
 						.locationId(locationId)
 						.bookId(bookId)
 						.comment(originalRequest.getComment())
-						.status(originalRequest.getStatus())
+						.status(originalRequest.getStatus() == null ? "AVAILABLE" : originalRequest.getStatus())
+                        .shareType(originalRequest.getShareType())
+                        .loanPeriodDays(originalRequest.getLoanPeriodDays())
 						.build();
 				
-		    	this.registerUserBook(userId, ubRequest);
+			UserBook registered = this.registerUserBook(userId, ubRequest);
+                if (originalRequest.getHandoffPlace()!=null) {
+                    var place=originalRequest.getHandoffPlace().toValue();
+                    registered.changeHandoffPlace(place);
+                    registered.linkHandoffSource(savedPlaces.rememberExactSource(userId,originalRequest.getHandoffPlace()));
+                }
 		    	
 	    		response.put("title", originalRequest.getTitle());
 	    		response.put("firstBook", originalRequest.isFirstBook().toString());
@@ -176,12 +181,17 @@ public class UserBookServiceImpl implements UserBookService {
 	@Override
 	@Transactional
 	public UserBook registerUserBook(Long userId, UserBookRegisterRequest request) {
-		UserBook ub = UserBook.builder()
+		new com.social.bookshare.domain.SharingPolicy(request.getShareType(), request.getLoanPeriodDays());
+        UserBook.validateEditableStatus(request.getStatus() == null ? Status.AVAILABLE : request.getStatus());
+        validateLocation(userId, request.getLocationId());
+        UserBook ub = UserBook.builder()
 				.owner(entityMapper.getReference(User.class, userId))
 				.location(entityMapper.getReference(Location.class, request.getLocationId()))
 				.book(entityMapper.getReference(Book.class, request.getBookId()))
 				.comment(request.getComment())
-				.status(request.getStatus())
+				.status(request.getStatus() == null ? Status.AVAILABLE : request.getStatus())
+                .shareType(request.getShareType())
+                .loanPeriodDays(request.getLoanPeriodDays())
 				.build();
 		
 		return userBookRepository.save(ub);
@@ -190,7 +200,7 @@ public class UserBookServiceImpl implements UserBookService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<UserBookResponse> getUserBooks(Long userId) {
-		return userBookRepository.findByUser(entityMapper.getReference(User.class, userId)).stream()
+		return userBookRepository.findByOwner(entityMapper.getReference(User.class, userId)).stream()
 				.<UserBookResponse>map(ub -> UserBookResponse.builder()
 						.id(ub.getId())
 						.location(ub.getLocation())
@@ -198,6 +208,11 @@ public class UserBookServiceImpl implements UserBookService {
 						.comment(ub.getComment())
 //						.loanerEmail(loanHistoryRepository.findCurrentOccupantEmail(ub.getId()).orElse(null))
 						.status(ub.getStatus())
+                        .shareType(ub.getShareType())
+                        .loanPeriodDays(ub.getLoanPeriodDays())
+                        .handoffPlace(ub.getHandoffPlace())
+                        .handoffSourcePlace(ub.getHandoffSource()==null?null:ub.getHandoffSource().getPlace())
+                        .handoffSourcePlaceId(ub.getHandoffSource()==null?null:ub.getHandoffSource().getId())
 						.updatedAt(ub.getUpdatedAt())
 						.build())
 				.collect(Collectors.toList());
@@ -206,41 +221,59 @@ public class UserBookServiceImpl implements UserBookService {
 	@Override
 	@Transactional
 	public void updateUserBook(Long userId, UserBookUpdateRequest request) {
-		UserBook userBook = userBookRepository.findById(request.getId())
+		UserBook userBook = userBookRepository.findByIdForUpdate(request.getId())
 				.orElseThrow(() -> new EntityNotFoundException("User book not found"));
 		
-		if (userBook.getOwnerId() != userId || !SecurityUtils.isUser()) { // Credential check
+		if (!java.util.Objects.equals(userBook.getOwnerId(), userId) || !SecurityUtils.isUser()) { // Credential check
 			throw new AccessDeniedException("Illegal access: " + userId);
 		} else if (userBook.isOccupied()) { // Loan status check
 			throw new IllegalStateException("A book info on loan cannot be changed.");
 		}
 		
-		if (request.getLocationId() == null) {
+		new com.social.bookshare.domain.SharingPolicy(request.getShareType(), request.getLoanPeriodDays());
+        Status nextStatus = request.getStatus() == null ? userBook.getStatus() : Status.valueOf(request.getStatus().strip().toUpperCase());
+        UserBook.validateEditableStatus(nextStatus);
+        if (request.getLocationId() == null && request.getAddress() == null) {
+            request.setLocationId(userBook.getLocationId());
+        }
+        if (request.getLocationId() == null) {
 			// Register location
 			Long locationId = locationService.registerUserLocation(userId, 
 					null, request.getAddress(), request.getUserLat(), request.getUserLon(), true).getId();
 			request.setLocationId(locationId);
 		}
 		
-		userBook.updateUserBook(
+		validateLocation(userId, request.getLocationId());
+        userBook.changeSharingPolicy(request.getShareType(), request.getLoanPeriodDays());
+        if(request.getHandoffPlace()!=null) userBook.changeHandoffPlace(request.getHandoffPlace().toValue());
+        userBook.updateUserBook(
 				entityMapper.getReference(Location.class, request.getLocationId()), 
 				request.getComment(), 
-				Status.valueOf(request.getStatus().strip().toUpperCase())
+				nextStatus
 			);
+        if(request.getHandoffPlace()!=null) userBook.linkHandoffSource(savedPlaces.rememberExactSource(userId,request.getHandoffPlace()));
 	}
+
+    private void validateLocation(Long userId, Long locationId) {
+        Location location = entityMapper.getReference(Location.class, locationId);
+        if (location == null || !java.util.Objects.equals(location.getUserId(), userId) || !location.isActive())
+            throw new AccessDeniedException("Location must be active and owned by the current user");
+    }
 
 	@Override
 	@Transactional
 	public void deleteUserBook(Long userId, Long userBookId) {
-		UserBook userBook = userBookRepository.findById(userBookId)
+		UserBook userBook = userBookRepository.findByIdForUpdate(userBookId)
 				.orElseThrow(() -> new EntityNotFoundException("User book not found"));
 		
-		if (userBook.getOwnerId() != userId || !SecurityUtils.isUser()) { // Credential check
+		if (!java.util.Objects.equals(userBook.getOwnerId(), userId) || !SecurityUtils.isUser()) { // Credential check
 			throw new AccessDeniedException("Illegal access: " + userId);
 		} else if (userBook.isOccupied()) { // Loan status check
 			throw new IllegalStateException("A book info on loan cannot be changed.");
 		}
 		
+        if (userBookRepository.hasTransactionHistory(userBookId))
+            throw new IllegalStateException("Book with transaction history cannot be deleted; hide it instead");
 		userBookRepository.delete(userBook);
 	}
 }

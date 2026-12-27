@@ -1,5 +1,7 @@
 package com.social.bookshare.controller.api;
 
+import com.social.bookshare.controller.error.ApiException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -33,9 +35,9 @@ public class TwoFactorAuthController {
         	TotpSetupResponse response = totpService.setupTfa(principalDetails.getId());
         	return ResponseEntity.ok(response);
         } catch (EntityNotFoundException | IllegalStateException e) {
-        	return ResponseEntity.badRequest().build(); 
+            throw ApiException.status(400);
         } catch (Exception e) {
-        	return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
         }
     }
 
@@ -47,9 +49,9 @@ public class TwoFactorAuthController {
     		totpService.verifyTfa(principalDetails.getId(), request);
     		return ResponseEntity.ok().build();
     	} catch (EntityNotFoundException | IllegalStateException | BadCredentialsException e) {
-    		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw ApiException.status(401);
     	} catch (Exception e) {
-    		return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
     	}
     }
 
@@ -59,9 +61,9 @@ public class TwoFactorAuthController {
     		totpService.disableTfa(principalDetails.getId());
     		return ResponseEntity.ok().build();
     	} catch (IllegalStateException e) {
-    		return ResponseEntity.badRequest().build();
+            throw ApiException.status(400);
     	} catch (Exception e) {
-    		return ResponseEntity.internalServerError().build();
+            throw ApiException.status(500);
     	}
     }
 }

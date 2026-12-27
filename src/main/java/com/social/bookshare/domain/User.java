@@ -65,7 +65,7 @@ public class User {
     
     // 2FA
     public void updateTfaSecret(String encryptedSecret) {
-    	this.tfaSecret = encryptedSecret.strip();
+        this.tfaSecret = encryptedSecret == null ? null : encryptedSecret.strip();
     }
     
     public void updateIsTfaEnabled(boolean isTfaEnabled) {
