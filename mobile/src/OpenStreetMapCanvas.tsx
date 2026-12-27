@@ -64,6 +64,7 @@ export default function OpenStreetMapCanvas(props: MapCanvasProps) {
           javaScriptCanOpenWindowsAutomatically={false}
           setSupportMultipleWindows={false}
           scrollEnabled={false}
+          nestedScrollEnabled
           onShouldStartLoadWithRequest={({ url }) => {
             if (url === "about:blank" || url.startsWith("about:blank#"))
               return true;
