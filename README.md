@@ -126,6 +126,7 @@ scripts/                           로컬 실행·복구·검증 도구
 | [개발 명세](SocialShare_Codex_Development_Spec.md) · [구현 계획](docs/IMPLEMENTATION_PLAN.md) | 목표와 단계별 작업 |
 | [API 안내](docs/API.md) · [OpenAPI 3.1](docs/api/openapi.json) | 요청·응답, 오류와 호환 정책 |
 | [앱 개발·실행 안내](mobile/README.md) | 기기 연결, 지도 설정, 화면별 API와 제약 |
+| [Android 데모 APK·실기기 검증](docs/ANDROID_DEMO.md) | 설치형 데모, 키 없는 지도 선택과 검증 범위 |
 | [대여 흐름](docs/DB_LOAN_WORKFLOW.md) · [연장](docs/LOAN_EXTENSIONS.md) · [무료 나눔](docs/GIVEAWAY_WORKFLOW.md) | 거래 상태와 권한 |
 | [신청·계약 조회 및 Outbox](docs/LOAN_QUERIES_AND_OUTBOX.md) | 조회와 알림 전달 |
 | [거래 장소 정책](docs/HANDOFF_LOCATION_POLICY.md) · [내 위치 통합](docs/UNIFIED_PLACES.md) | 위치 공개·합의·데이터 이관 |
@@ -137,6 +138,6 @@ scripts/                           로컬 실행·복구·검증 도구
 
 ## 현재 검증 범위
 
-Android/iOS/웹 번들 생성과 실제 기기 설치·실행은 별개입니다. 실제 Android/iOS 기기의 터치·쿠키·SSE 동작, APK/IPA 서명 및 스토어 배포는 추가 검증이 필요합니다. EAS 빌드 프로필은 `mobile/eas.json`에 준비되어 있습니다.
+Android 데모 1.0.2는 Galaxy S20 FE 5G(Android 13)에 설치해 시작 화면과 지도 표시·확대·이동·위치 선택·좌표 적용을 확인했습니다. [실기기 검증 기록](docs/ANDROID_DEMO.md)을 참고하세요. Android/iOS/웹 번들 생성과 실제 기기 검증은 별개이며, 실제 API 연결의 쿠키·SSE, iOS 실기기, 스토어 배포는 추가 검증이 필요합니다. EAS 빌드 프로필은 `mobile/eas.json`에 준비되어 있습니다.
 
 알림 목록은 연결 중 수신한 최근 항목을 표시하며, 과거 알림 조회·읽음 상태·백그라운드 푸시는 제공하지 않습니다. 기기 로그아웃은 클라이언트 세션을 지우며, 서버 refresh token 폐기 API는 별도 작업입니다. 실제 서비스 연결 시에는 HTTPS를 사용하고 지도·주소 검색 제공자의 운영 설정을 준비하세요. 상세 제약은 [앱 안내](mobile/README.md)에 정리되어 있습니다.
